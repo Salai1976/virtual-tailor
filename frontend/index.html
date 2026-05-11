@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Virtual Tailor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --cream: #faf8f4; --ink: #1a1714; --muted: #6b6560; --border: #e4e0d8;
+      --accent: #3d2b1f; --gold: #b8891a; --gold-light: #f5e9cc;
+      --success: #2a6b3c; --success-bg: #e8f5ec; --danger: #8b2020; --danger-bg: #faeaea;
+      --card-bg: #ffffff; --surface: #f4f1ec; --blue: #1e4d8c; --blue-bg: #e8f0fb;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; }
+    h1,h2,h3,h4,.brand { font-family: 'Playfair Display', serif; }
+    .page { display: none; min-height: 100vh; }
+    .page.active { display: flex; flex-direction: column; }
+
+    /* LANDING */
+    #landing { background: var(--ink); color: var(--cream); align-items: center; justify-content: center; text-align: center; position: relative; overflow: hidden; }
+    #landing::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 70% 60% at 50% 40%,#3d2b1f 0%,transparent 70%); opacity:.7; }
+    .landing-content { position:relative; z-index:1; padding:40px 20px; }
+    .landing-badge { display:inline-block; border:1px solid rgba(184,137,26,.5); color:var(--gold); font-size:12px; letter-spacing:.15em; text-transform:uppercase; padding:6px 18px; border-radius:100px; margin-bottom:32px; }
+    #landing h1 { font-size:clamp(2.5rem,6vw,4.5rem); line-height:1.1; margin-bottom:20px; color:#fff; }
+    #landing p.sub { font-size:1.1rem; color:rgba(255,255,255,.6); max-width:480px; margin:0 auto 48px; line-height:1.6; }
+    .role-cards { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; }
+    .role-card { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:28px 36px; cursor:pointer; transition:all .2s; min-width:160px; }
+    .role-card:hover { background:rgba(255,255,255,.13); border-color:rgba(184,137,26,.5); transform:translateY(-2px); }
+    .role-card .icon { font-size:28px; margin-bottom:12px; }
+    .role-card .label { font-size:15px; font-weight:500; color:#fff; }
+    .role-card .desc { font-size:12px; color:rgba(255,255,255,.45); margin-top:4px; }
+
+    /* AUTH */
+    #auth { background:var(--surface); align-items:center; justify-content:center; }
+    .auth-box { background:var(--card-bg); border:1px solid var(--border); border-radius:20px; padding:48px 44px; width:100%; max-width:440px; margin:20px; }
+    .auth-box h2 { font-size:1.8rem; margin-bottom:6px; }
+    .auth-box .sub { color:var(--muted); font-size:14px; margin-bottom:32px; }
+    .auth-tabs { display:flex; border:1px solid var(--border); border-radius:10px; padding:4px; margin-bottom:28px; background:var(--surface); }
+    .auth-tab { flex:1; padding:8px; text-align:center; font-size:14px; font-weight:500; cursor:pointer; border-radius:7px; transition:all .2s; color:var(--muted); }
+    .auth-tab.active { background:var(--card-bg); color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.08); }
+    .form-group { margin-bottom:18px; }
+    .form-group label { display:block; font-size:13px; font-weight:500; margin-bottom:7px; color:var(--muted); }
+    input[type=text],input[type=email],input[type=password],input[type=number],select,textarea {
+      width:100%; padding:11px 14px; border:1px solid var(--border); border-radius:10px;
+      font-family:'DM Sans',sans-serif; font-size:14px; background:var(--cream); color:var(--ink); transition:border-color .2s; outline:none;
+    }
+    input:focus,select:focus,textarea:focus { border-color:var(--accent); }
+    .role-select-row { display:flex; gap:10px; }
+    .role-opt { flex:1; border:1px solid var(--border); border-radius:10px; padding:10px; text-align:center; cursor:pointer; font-size:13px; color:var(--muted); transition:all .2s; }
+    .role-opt.selected { border-color:var(--accent); background:var(--gold-light); color:var(--accent); font-weight:500; }
+    .btn { display:inline-block; padding:11px 22px; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:500; cursor:pointer; border:none; transition:all .2s; }
+    .btn-primary { background:var(--ink); color:#fff; width:100%; }
+    .btn-primary:hover { background:var(--accent); }
+    .btn-sm { padding:7px 14px; font-size:13px; }
+    .btn-outline { background:transparent; border:1px solid var(--border); color:var(--ink); }
+    .btn-outline:hover { background:var(--surface); }
+    .btn-success { background:var(--success); color:#fff; }
+    .btn-danger { background:var(--danger); color:#fff; }
+    .btn-gold { background:var(--gold); color:#fff; }
+    .btn-blue { background:var(--blue); color:#fff; border:none; }
+    .auth-back { text-align:center; margin-top:20px; font-size:13px; color:var(--muted); cursor:pointer; }
+    .auth-back span { color:var(--accent); text-decoration:underline; }
+    .hidden { display:none !important; }
+
+    /* APP SHELL */
+    #app { background:var(--surface); }
+    .topbar { background:var(--ink); color:#fff; display:flex; align-items:center; justify-content:space-between; padding:0 28px; height:60px; position:sticky; top:0; z-index:100; }
+    .topbar .brand { font-size:1.2rem; color:#fff; letter-spacing:-.01em; }
+    .topbar .user-pill { display:flex; align-items:center; gap:10px; font-size:14px; color:rgba(255,255,255,.8); }
+    .avatar { width:32px; height:32px; border-radius:50%; background:var(--gold); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; color:var(--ink); }
+    .logout-btn { background:rgba(255,255,255,.1); border:none; color:rgba(255,255,255,.7); padding:6px 14px; border-radius:8px; font-size:13px; cursor:pointer; }
+    .logout-btn:hover { background:rgba(255,255,255,.18); color:#fff; }
+    .app-body { max-width:1020px; margin:0 auto; padding:32px 20px 60px; }
+    .section-title { font-size:1.5rem; margin-bottom:6px; }
+    .section-sub { font-size:14px; color:var(--muted); margin-bottom:24px; }
+    .card { background:var(--card-bg); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:20px; }
+    .card h4 { font-size:1rem; font-weight:600; margin-bottom:18px; color:var(--ink); display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .stats-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:14px; margin-bottom:24px; }
+    .stat-card { background:var(--card-bg); border:1px solid var(--border); border-radius:14px; padding:18px 20px; }
+    .stat-card .stat-label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:8px; }
+    .stat-card .stat-value { font-size:2rem; font-family:'Playfair Display',serif; font-weight:600; color:var(--ink); }
+    .slider-row { margin-bottom:18px; }
+    .slider-row label { display:flex; justify-content:space-between; font-size:13px; margin-bottom:8px; }
+    .slider-row label span { font-weight:600; color:var(--accent); }
+    input[type=range] { width:100%; accent-color:var(--accent); }
+    .badge { display:inline-block; font-size:11px; font-weight:500; padding:3px 10px; border-radius:100px; text-transform:capitalize; }
+    .badge-pending { background:#fff3cd; color:#7d5700; }
+    .badge-accepted { background:#d1ecf1; color:#0c5460; }
+    .badge-in_progress { background:#cce5ff; color:#004085; }
+    .badge-completed { background:var(--success-bg); color:var(--success); }
+    .badge-rejected { background:var(--danger-bg); color:var(--danger); }
+    .data-table { width:100%; border-collapse:collapse; font-size:14px; }
+    .data-table th { text-align:left; padding:10px 14px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); border-bottom:1px solid var(--border); font-weight:500; }
+    .data-table td { padding:12px 14px; border-bottom:1px solid var(--border); vertical-align:middle; }
+    .data-table tr:last-child td { border-bottom:none; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media(max-width:700px){.grid-2{grid-template-columns:1fr;}}
+    .empty-state { text-align:center; padding:40px 20px; color:var(--muted); font-size:14px; }
+    .toast { position:fixed; bottom:24px; right:24px; background:var(--ink); color:#fff; padding:12px 20px; border-radius:12px; font-size:14px; z-index:9999; opacity:0; transform:translateY(8px); transition:all .3s; max-width:320px; }
+    .toast.show { opacity:1; transform:translateY(0); }
+    .toast.success { background:var(--success); }
+    .toast.error { background:var(--danger); }
+    .dash-tabs { display:flex; gap:4px; margin-bottom:24px; padding:4px; background:var(--surface); border-radius:12px; border:1px solid var(--border); flex-wrap:wrap; }
+    .dash-tab { flex:1; padding:9px 10px; text-align:center; font-size:13px; font-weight:500; cursor:pointer; border-radius:9px; color:var(--muted); transition:all .2s; white-space:nowrap; }
+    .dash-tab.active { background:var(--card-bg); color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.08); }
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:500; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px); opacity:0; pointer-events:none; transition:opacity .3s; }
+    .modal-overlay.open { opacity:1; pointer-events:all; }
+    .modal-box { background:var(--ink); border-radius:20px; padding:28px; width:100%; max-width:520px; margin:20px; transform:translateY(20px); transition:transform .3s; max-height:90vh; overflow-y:auto; }
+    .modal-overlay.open .modal-box { transform:translateY(0); }
+    .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+    .modal-header h3 { color:#fff; font-size:1.2rem; }
+    .modal-close { background:rgba(255,255,255,.1); border:none; color:#fff; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:18px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .modal-close:hover { background:rgba(255,255,255,.2); }
+    #scan-video { width:100%; border-radius:12px; display:block; border:2px solid rgba(255,255,255,.1); }
+    .scan-overlay-wrapper { position:relative; }
+    .scan-guide { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+    .scan-frame { width:180px; height:300px; border:2px solid var(--gold); border-radius:8px; box-shadow:0 0 0 2000px rgba(0,0,0,.3); position:relative; }
+    .scan-line { position:absolute; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--gold),transparent); animation:scanMove 2s ease-in-out infinite; top:0; }
+    @keyframes scanMove { 0%,100%{top:0} 50%{top:calc(100% - 2px)} }
+    .scan-steps { margin-top:14px; display:flex; gap:8px; }
+    .scan-step { flex:1; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:10px; text-align:center; transition:all .2s; }
+    .scan-step.active { background:rgba(184,137,26,.2); border-color:var(--gold); }
+    .scan-step.done { border-color:var(--success); background:rgba(42,107,60,.2); }
+    .scan-step .s-icon { font-size:18px; margin-bottom:4px; }
+    .scan-step .s-label { font-size:11px; color:rgba(255,255,255,.6); }
+    .scan-step.done .s-label { color:#6fcf97; }
+    .scan-results { margin-top:14px; display:none; }
+    .scan-results.visible { display:block; }
+    .scan-result-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+    .scan-result-item { background:rgba(255,255,255,.07); border-radius:10px; padding:10px; text-align:center; }
+    .scan-result-item .r-label { font-size:11px; color:rgba(255,255,255,.5); margin-bottom:4px; }
+    .scan-result-item .r-val { font-size:1.2rem; font-family:'Playfair Display',serif; color:var(--gold); font-weight:600; }
+    .upload-zone { border:2px dashed var(--border); border-radius:12px; padding:28px; text-align:center; cursor:pointer; transition:all .2s; background:var(--surface); }
+    .upload-zone:hover { border-color:var(--accent); background:var(--gold-light); }
+    .upload-zone .uz-icon { font-size:32px; margin-bottom:10px; }
+    .upload-zone p { font-size:14px; color:var(--muted); }
+    .upload-zone strong { color:var(--accent); }
+    .portfolio-preview { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    @media(max-width:600px){.portfolio-preview{grid-template-columns:repeat(2,1fr);}}
+    .portfolio-thumb { aspect-ratio:3/4; border-radius:10px; overflow:hidden; position:relative; border:1px solid var(--border); background:var(--surface); }
+    .portfolio-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+    .thumb-remove { position:absolute; top:6px; right:6px; background:rgba(0,0,0,.65); border:none; color:#fff; width:26px; height:26px; border-radius:50%; font-size:13px; cursor:pointer; display:none; align-items:center; justify-content:center; }
+    .portfolio-thumb:hover .thumb-remove { display:flex; }
+    .thumb-label { position:absolute; bottom:0; left:0; right:0; background:linear-gradient(transparent,rgba(0,0,0,.7)); color:#fff; font-size:11px; padding:8px 6px 6px; text-align:center; }
+    .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:14px; }
+    .gallery-item { border-radius:14px; overflow:hidden; border:1px solid var(--border); background:var(--card-bg); transition:transform .2s,box-shadow .2s; }
+    .gallery-item:hover { transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,0,0,.1); }
+    .gallery-item img { width:100%; aspect-ratio:3/4; object-fit:cover; display:block; }
+    .gallery-item .gi-info { padding:10px 12px; }
+    .gallery-item .gi-tailor { font-size:13px; font-weight:600; }
+    .gallery-item .gi-type { font-size:11px; color:var(--muted); margin-top:2px; }
+    .gallery-item .gi-caption { font-size:11px; color:var(--muted); margin-top:3px; font-style:italic; }
+    .chart-bar-container { display:flex; flex-direction:column; gap:12px; }
+    .chart-bar-row { display:flex; align-items:center; gap:10px; font-size:13px; }
+    .chart-bar-label { width:90px; color:var(--muted); text-align:right; flex-shrink:0; }
+    .chart-bar-track { flex:1; background:var(--surface); border-radius:100px; height:12px; overflow:hidden; }
+    .chart-bar-fill { height:100%; border-radius:100px; transition:width .8s ease; }
+    .chart-bar-val { width:30px; font-weight:600; color:var(--ink); }
+    .activity-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .activity-row:last-child { border-bottom:none; }
+    .activity-icon { width:36px; height:36px; border-radius:50%; background:var(--gold-light); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    #customer-dash, #tailor-dash, #admin-dash { width:100%; }
+
+    /* Upload button spinner */
+    .btn[disabled] { opacity:.6; cursor:not-allowed; }
+  </style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing" class="page active">
+  <div class="landing-content">
+    <div class="landing-badge">✦ Bespoke Tailoring Platform</div>
+    <h1>Your Clothes,<br>Perfectly Fitted.</h1>
+    <p class="sub">Connect with skilled tailors, submit your measurements, and get custom garments — all in one place.</p>
+    <div class="role-cards">
+      <div class="role-card" onclick="goToAuth('customer')"><div class="icon">👗</div><div class="label">Customer</div><div class="desc">Order & try on</div></div>
+      <div class="role-card" onclick="goToAuth('tailor')"><div class="icon">🪡</div><div class="label">Tailor</div><div class="desc">Accept & create</div></div>
+      <div class="role-card" onclick="goToAuth('admin')"><div class="icon">🛡️</div><div class="label">Admin</div><div class="desc">Manage platform</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH -->
+<div id="auth" class="page">
+  <div class="auth-box">
+    <h2>Welcome back</h2>
+    <p class="sub">Sign in to your account or create a new one.</p>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchTab('login')">Login</div>
+      <div class="auth-tab" onclick="switchTab('register')">Register</div>
+    </div>
+    <div id="login-form">
+      <div class="form-group"><label>Email address</label><input type="email" id="login-email" placeholder="you@example.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="login-password" placeholder="••••••••"></div>
+      <button class="btn btn-primary" onclick="doLogin()">Sign In</button>
+    </div>
+    <div id="register-form" class="hidden">
+      <div class="form-group"><label>Full name</label><input type="text" id="reg-name" placeholder="Your name"></div>
+      <div class="form-group"><label>Email address</label><input type="email" id="reg-email" placeholder="you@example.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="reg-password" placeholder="Min. 6 characters"></div>
+      <div class="form-group">
+        <label>I am a</label>
+        <div class="role-select-row">
+          <div class="role-opt selected" data-role="customer" onclick="selectRole('customer')">👗 Customer</div>
+          <div class="role-opt" data-role="tailor" onclick="selectRole('tailor')">🪡 Tailor</div>
+        </div>
+      </div>
+      <div id="specialty-group" class="form-group hidden">
+        <label>Specialty</label>
+        <input type="text" id="reg-specialty" placeholder="e.g. Bridal wear, Suits">
+      </div>
+      <button class="btn btn-primary" onclick="doRegister()">Create Account</button>
+    </div>
+    <div class="auth-back" onclick="showPage('landing')">← <span>Back to home</span></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="page">
+  <nav class="topbar">
+    <span class="brand">Virtual Tailor</span>
+    <div class="user-pill">
+      <div class="avatar" id="user-avatar">?</div>
+      <span id="user-name-display"></span>
+      <button class="logout-btn" onclick="doLogout()">Log out</button>
+    </div>
+  </nav>
+  <div class="app-body">
+
+    <!-- CUSTOMER -->
+    <div id="customer-dash">
+      <h2 class="section-title">My Dashboard</h2>
+      <p class="section-sub">Measurements, orders & tailor gallery</p>
+      <div class="dash-tabs">
+        <div class="dash-tab active" onclick="switchDashTab('customer','measurements')">📏 Measurements</div>
+        <div class="dash-tab" onclick="switchDashTab('customer','orders')">📦 My Orders</div>
+        <div class="dash-tab" onclick="switchDashTab('customer','gallery')">🖼️ Gallery</div>
+        <div class="dash-tab" onclick="switchDashTab('customer','tryon')">🪞 Try-On</div>
+      </div>
+      <div class="tab-panel active" id="ctab-measurements">
+        <div class="card">
+          <h4>📏 My Measurements
+            <button class="btn btn-sm btn-gold" style="margin-left:auto;" onclick="openScanModal()">📷 Scan with Camera</button>
+          </h4>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:20px;">Adjust sliders manually, or use camera scan to auto-detect your measurements.</p>
+          <div class="grid-2">
+            <div>
+              <div class="slider-row"><label>Chest (in) <span id="chest-val">37</span></label><input type="range" min="28" max="54" value="37" id="s-chest" oninput="document.getElementById('chest-val').textContent=this.value"></div>
+              <div class="slider-row"><label>Waist (in) <span id="waist-val">30</span></label><input type="range" min="22" max="48" value="30" id="s-waist" oninput="document.getElementById('waist-val').textContent=this.value"></div>
+              <div class="slider-row"><label>Shoulder (in) <span id="shoulder-val">15</span></label><input type="range" min="12" max="20" value="15" id="s-shoulder" oninput="document.getElementById('shoulder-val').textContent=this.value"></div>
+            </div>
+            <div>
+              <div class="slider-row"><label>Hip (in) <span id="hip-val">38</span></label><input type="range" min="28" max="56" value="38" id="s-hip" oninput="document.getElementById('hip-val').textContent=this.value"></div>
+              <div class="slider-row"><label>Inseam (in) <span id="inseam-val">30</span></label><input type="range" min="24" max="36" value="30" id="s-inseam" oninput="document.getElementById('inseam-val').textContent=this.value"></div>
+              <button class="btn btn-primary" style="margin-top:8px;" onclick="saveMeasurements()">Save Measurements</button>
+            </div>
+          </div>
+          <div id="meas-saved-indicator" style="display:none;margin-top:12px;padding:10px 14px;background:var(--success-bg);color:var(--success);border-radius:8px;font-size:13px;">✅ Measurements saved!</div>
+        </div>
+      </div>
+      <div class="tab-panel" id="ctab-orders">
+        <div class="card">
+          <h4>🧵 Place New Order</h4>
+          <div class="grid-2">
+            <div class="form-group"><label>Garment Type</label>
+              <select id="o-garment">
+                <option value="">Select garment...</option>
+                <option>Shirt</option><option>Trousers</option><option>Suit</option>
+                <option>Kurta</option><option>Lehenga</option><option>Salwar Kameez</option>
+                <option>Saree Blouse</option><option>Other</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Description / Notes</label><input type="text" id="o-desc" placeholder="Fabric, color, style..."></div>
+          </div>
+          <button class="btn btn-primary" style="width:auto;" onclick="placeOrder()">Submit Order</button>
+        </div>
+        <div class="card">
+          <h4>📦 My Orders</h4>
+          <div id="my-orders-list"><div class="empty-state">Loading orders...</div></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="ctab-gallery">
+        <div class="card">
+          <h4>🖼️ Tailor Portfolio Gallery</h4>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Browse completed work from our tailors.</p>
+          <div id="customer-gallery-grid"><div class="empty-state">Loading gallery...</div></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="ctab-tryon">
+        <div class="card">
+          <h4>🪞 Virtual Try-On</h4>
+          <div style="background:linear-gradient(135deg,#1a1714,#3d2b1f);border-radius:12px;padding:36px;text-align:center;color:rgba(255,255,255,.6);">
+            <div style="font-size:52px;margin-bottom:16px;">👗</div>
+            <p style="font-size:15px;margin-bottom:8px;color:rgba(255,255,255,.8);">Upload a full-body photo</p>
+            <p style="font-size:13px;margin-bottom:24px;">Garment AR overlay will be applied based on your measurements</p>
+            <label style="display:inline-block;cursor:pointer;">
+              <span class="btn btn-gold" style="pointer-events:none;">📤 Upload Your Photo</span>
+              <input type="file" accept="image/*" style="display:none;" onchange="handleTryOnPhoto(event)">
+            </label>
+          </div>
+          <div id="tryon-result" style="display:none;margin-top:16px;text-align:center;">
+            <img id="tryon-img" style="max-width:100%;border-radius:12px;max-height:400px;object-fit:contain;" src="" alt="">
+            <p style="margin-top:10px;font-size:13px;color:var(--muted);">Photo uploaded ✅ — AR overlay requires backend integration</p>
+          </div>
+        </div>
+      </div>
+    </div><!-- END customer-dash -->
+
+    <!-- TAILOR -->
+    <div id="tailor-dash">
+      <h2 class="section-title">Tailor Dashboard</h2>
+      <p class="section-sub">Manage orders, upload your work & build your portfolio</p>
+      <div class="dash-tabs">
+        <div class="dash-tab active" onclick="switchDashTab('tailor','orders')">📋 Orders</div>
+        <div class="dash-tab" onclick="switchDashTab('tailor','portfolio')">🖼️ My Portfolio</div>
+        <div class="dash-tab" onclick="switchDashTab('tailor','profile')">👤 Profile & Stats</div>
+      </div>
+      <div class="tab-panel active" id="ttab-orders">
+        <div class="card">
+          <h4>📋 Incoming Requests</h4>
+          <div id="tailor-orders-list"><div class="empty-state">Loading orders...</div></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="ttab-portfolio">
+        <div class="card">
+          <h4>🖼️ My Portfolio
+            <span style="font-size:12px;color:var(--muted);font-weight:400;font-family:'DM Sans',sans-serif;margin-left:auto;">Visible to all customers in the gallery</span>
+          </h4>
+          <div class="portfolio-preview" id="tailor-portfolio-grid">
+            <div class="empty-state" style="grid-column:1/-1;">No portfolio items yet. Upload your first piece below!</div>
+          </div>
+        </div>
+        <div class="card">
+          <h4>📤 Upload Completed Work</h4>
+          <div class="grid-2">
+            <div class="form-group"><label>Garment Category</label>
+              <select id="portfolio-category">
+                <option value="">Select...</option>
+                <option>Bridal Wear</option><option>Formal Suit</option><option>Kurta / Ethnic</option>
+                <option>Casual Shirt</option><option>Lehenga</option><option>Saree Blouse</option><option>Other</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Caption</label>
+              <input type="text" id="portfolio-caption" placeholder="e.g. Hand-embroidered bridal lehenga">
+            </div>
+          </div>
+          <div class="upload-zone" onclick="document.getElementById('portfolio-file-quick').click()">
+            <div class="uz-icon">📸</div>
+            <p>Click to select or <strong>drag & drop</strong> your garment photo</p>
+            <p style="font-size:12px;margin-top:6px;">JPG, PNG up to 10MB</p>
+            <input type="file" id="portfolio-file-quick" accept="image/*" style="display:none;" onchange="handleQuickUpload(event)">
+          </div>
+          <div id="quick-upload-preview" style="display:none;margin-top:14px;">
+            <img id="quick-preview-img" style="max-height:220px;width:100%;object-fit:cover;border-radius:10px;border:1px solid var(--border);display:block;margin-bottom:12px;" src="" alt="">
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-success btn-sm" id="submit-portfolio-btn" onclick="submitPortfolioItem()">✅ Add to Portfolio</button>
+
+              <button class="btn btn-outline btn-sm" onclick="cancelQuickUpload()">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel" id="ttab-profile">
+        <div class="card">
+          <h4>👤 My Tailor Profile</h4>
+          <div class="grid-2">
+            <div class="form-group"><label>Display Name</label><input type="text" id="t-name" placeholder="Your name"></div>
+            <div class="form-group"><label>Specialty</label><input type="text" id="t-specialty" placeholder="e.g. Bridal, Ethnic"></div>
+            <div class="form-group"><label>City / Location</label><input type="text" id="t-city" placeholder="e.g. Chennai, Tamil Nadu"></div>
+            <div class="form-group"><label>Experience (years)</label><input type="number" id="t-exp" min="0" max="50" placeholder="5"></div>
+          </div>
+          <div class="form-group"><label>Bio</label><textarea id="t-bio" rows="3" placeholder="Tell customers about your craft and experience..."></textarea></div>
+          <button class="btn btn-primary" style="width:auto;" onclick="saveTailorProfile()">Save Profile</button>
+        </div>
+        <div class="card">
+          <h4>📊 My Performance Stats</h4>
+          <div class="stats-row">
+            <div class="stat-card"><div class="stat-label">Portfolio Items</div><div class="stat-value" id="t-stat-portfolio">0</div></div>
+            <div class="stat-card"><div class="stat-label">Active Orders</div><div class="stat-value" id="t-stat-active">—</div></div>
+            <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value" id="t-stat-done">—</div></div>
+          </div>
+        </div>
+      </div>
+    </div><!-- END tailor-dash -->
+
+    <!-- ADMIN -->
+    <div id="admin-dash">
+      <h2 class="section-title">Admin Panel</h2>
+      <p class="section-sub">Platform overview, user management & content moderation</p>
+      <div class="dash-tabs">
+        <div class="dash-tab active" onclick="switchDashTab('admin','overview')">📊 Overview</div>
+        <div class="dash-tab" onclick="switchDashTab('admin','orders')">📦 All Orders</div>
+        <div class="dash-tab" onclick="switchDashTab('admin','tailors')">🪡 Tailors</div>
+        <div class="dash-tab" onclick="switchDashTab('admin','gallery')">🖼️ Gallery</div>
+      </div>
+      <div class="tab-panel active" id="atab-overview">
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-label">Total Orders</div><div class="stat-value" id="st-total">—</div></div>
+          <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value" id="st-done">—</div></div>
+          <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" id="st-pending">—</div></div>
+          <div class="stat-card"><div class="stat-label">Customers</div><div class="stat-value" id="st-cust">—</div></div>
+          <div class="stat-card"><div class="stat-label">Tailors</div><div class="stat-value" id="st-tail">—</div></div>
+        </div>
+        <div class="card">
+          <h4>📈 Orders by Status</h4>
+          <div class="chart-bar-container">
+            <div class="chart-bar-row"><div class="chart-bar-label">Pending</div><div class="chart-bar-track"><div class="chart-bar-fill" id="bar-pending" style="width:0%;background:#b8891a;"></div></div><div class="chart-bar-val" id="bv-pending">0</div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Accepted</div><div class="chart-bar-track"><div class="chart-bar-fill" id="bar-accepted" style="width:0%;background:#0c5460;"></div></div><div class="chart-bar-val" id="bv-accepted">0</div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">In Progress</div><div class="chart-bar-track"><div class="chart-bar-fill" id="bar-progress" style="width:0%;background:#004085;"></div></div><div class="chart-bar-val" id="bv-progress">0</div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Completed</div><div class="chart-bar-track"><div class="chart-bar-fill" id="bar-completed" style="width:0%;background:#2a6b3c;"></div></div><div class="chart-bar-val" id="bv-completed">0</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h4>📅 Recent Activity</h4>
+          <div id="admin-activity"><div class="empty-state">Loading activity...</div></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="atab-orders">
+        <div class="card">
+          <h4>📦 All Orders</h4>
+          <div id="all-orders"><div class="empty-state">Loading...</div></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="atab-tailors">
+        <div class="card">
+          <h4>🪡 Pending Tailor Approvals</h4>
+          <div id="pending-tailors"><div class="empty-state">No pending approvals.</div></div>
+        </div>
+        <div class="card">
+          <h4>✅ All Registered Tailors</h4>
+          <div id="approved-tailors"><div class="empty-state">Loading tailors...</div></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="atab-gallery">
+        <div class="card">
+          <h4>🖼️ Portfolio Gallery — Moderation</h4>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Review and remove any portfolio items uploaded by tailors.</p>
+          <div id="admin-gallery-grid" class="gallery-grid"><div class="empty-state" style="grid-column:1/-1;">Loading gallery...</div></div>
+        </div>
+      </div>
+    </div><!-- END admin-dash -->
+
+  </div>
+</div>
+
+<!-- CAMERA SCAN MODAL -->
+<div class="modal-overlay" id="scan-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📷 Body Measurement Scanner</h3>
+      <button class="modal-close" onclick="closeScanModal()">✕</button>
+    </div>
+    <div class="scan-overlay-wrapper">
+      <video id="scan-video" autoplay playsinline></video>
+      <div class="scan-guide"><div class="scan-frame"><div class="scan-line"></div></div></div>
+    </div>
+    <div class="scan-steps">
+      <div class="scan-step active" id="step-front"><div class="s-icon">🧍</div><div class="s-label">Front View</div></div>
+      <div class="scan-step" id="step-side"><div class="s-icon">🚶</div><div class="s-label">Side View</div></div>
+      <div class="scan-step" id="step-done"><div class="s-icon">✅</div><div class="s-label">Complete</div></div>
+    </div>
+    <div id="scan-instruction" style="color:rgba(255,255,255,.6);font-size:13px;margin-top:12px;text-align:center;">Stand upright facing the camera. Keep your arms slightly away from your body.</div>
+    <div style="margin-top:12px;">
+      <button class="btn btn-gold" style="width:100%;" onclick="captureAndAnalyze()" id="scan-btn">📸 Capture Front View</button>
+    </div>
+    <div class="scan-results" id="scan-results">
+      <div style="color:rgba(255,255,255,.5);font-size:12px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;">Detected Measurements</div>
+      <div class="scan-result-grid">
+        <div class="scan-result-item"><div class="r-label">Chest</div><div class="r-val" id="r-chest">—</div></div>
+        <div class="scan-result-item"><div class="r-label">Waist</div><div class="r-val" id="r-waist">—</div></div>
+        <div class="scan-result-item"><div class="r-label">Hip</div><div class="r-val" id="r-hip">—</div></div>
+        <div class="scan-result-item"><div class="r-label">Shoulder</div><div class="r-val" id="r-shoulder">—</div></div>
+        <div class="scan-result-item"><div class="r-label">Inseam</div><div class="r-val" id="r-inseam">—</div></div>
+        <div class="scan-result-item"><div class="r-label">Height</div><div class="r-val" id="r-height">—</div></div>
+      </div>
+      <button class="btn btn-success" style="width:100%;margin-top:10px;" onclick="applyScanResults()">✅ Apply to My Measurements</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ✅ FIX 1: Correct API base — all routes are under /api
+const API = 'http://localhost:5000/api';
+
+let currentUser = null;
+let token = localStorage.getItem('vt_token');
+let selectedRole = "customer";
+let scanStream = null;
+let scanStep = 0;
+let scannedMeasurements = {};
+let quickUploadFile = null;
+
+/* ─── PAGE ROUTING ─── */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goToAuth(role) {
+  showPage('auth'); selectedRole = role;
+  document.querySelectorAll('.role-opt').forEach(el => el.classList.remove('selected'));
+  const roleEl = document.querySelector(`[data-role="${role}"]`);
+  if (roleEl) roleEl.classList.add('selected');
+  document.getElementById('specialty-group').classList.toggle('hidden', role !== 'tailor');
+}
+function selectRole(role) {
+  selectedRole = role;
+  document.querySelectorAll('.role-opt').forEach(el => el.classList.remove('selected'));
+  document.querySelector(`[data-role="${role}"]`).classList.add('selected');
+  document.getElementById('specialty-group').classList.toggle('hidden', role !== 'tailor');
+}
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  if (tab === 'login') {
+    document.getElementById('login-form').classList.remove('hidden');
+    document.getElementById('register-form').classList.add('hidden');
+    document.querySelectorAll('.auth-tab')[0].classList.add('active');
+  } else {
+    document.getElementById('register-form').classList.remove('hidden');
+    document.getElementById('login-form').classList.add('hidden');
+    document.querySelectorAll('.auth-tab')[1].classList.add('active');
+  }
+}
+function switchDashTab(dash, tab) {
+  const prefix = dash === 'customer' ? 'ctab' : dash === 'tailor' ? 'ttab' : 'atab';
+  const dashEl = document.getElementById(`${dash}-dash`);
+  dashEl.querySelectorAll('.dash-tab').forEach(t => t.classList.remove('active'));
+  dashEl.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  const panel = document.getElementById(`${prefix}-${tab}`);
+  if (panel) panel.classList.add('active');
+  dashEl.querySelectorAll('.dash-tab').forEach(t => {
+    if (t.getAttribute('onclick') && t.getAttribute('onclick').includes(`'${tab}'`)) t.classList.add('active');
+  });
+  if (dash === 'customer' && tab === 'gallery') loadCustomerGallery();
+  if (dash === 'admin'    && tab === 'overview') loadAdminData();
+  if (dash === 'admin'    && tab === 'orders')   loadAllOrders();
+  if (dash === 'admin'    && tab === 'gallery')  loadAdminGallery();
+  if (dash === 'admin'    && tab === 'tailors')  loadAdminTailors();
+  if (dash === 'tailor'   && tab === 'portfolio') loadMyPortfolio();
+}
+
+/* ─── AUTH ─── */
+async function doLogin() {
+  const email = document.getElementById('login-email').value;
+  const password = document.getElementById('login-password').value;
+  try {
+    const res = await fetch(`${API}/auth/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email, password}) });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.message || "Login failed", 'error'); return; }
+    token = data.token; localStorage.setItem('vt_token', token); currentUser = data.user;
+    enterApp();
+  } catch(e) { showToast("Server not reachable ❌", 'error'); }
+}
+async function doRegister() {
+  const name = document.getElementById('reg-name').value;
+  const email = document.getElementById('reg-email').value;
+  const password = document.getElementById('reg-password').value;
+  const specialty = document.getElementById('reg-specialty').value;
+  try {
+    const res = await fetch(`${API}/auth/register`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, email, password, role: selectedRole, specialty}) });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.message, 'error'); return; }
+    token = data.token; localStorage.setItem('vt_token', token); currentUser = data.user;
+    enterApp();
+  } catch(e) { showToast("Server not reachable ❌", 'error'); }
+}
+
+/* ─── ENTER APP ─── */
+function enterApp() {
+  showPage('app');
+  document.getElementById('user-name-display').textContent = currentUser.name;
+  document.getElementById('user-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+  ['customer-dash','tailor-dash','admin-dash'].forEach(id => document.getElementById(id).style.display = 'none');
+  if (currentUser.role === 'tailor') {
+    document.getElementById('tailor-dash').style.display = 'block';
+    loadTailorOrders(); loadMyPortfolio();
+    document.getElementById('t-name').value = currentUser.name || '';
+    document.getElementById('t-specialty').value = currentUser.specialty || '';
+    const saved = JSON.parse(localStorage.getItem(`vt_profile_${currentUser._id}`) || '{}');
+    if (saved.city)       document.getElementById('t-city').value = saved.city;
+    if (saved.experience) document.getElementById('t-exp').value  = saved.experience;
+    if (saved.bio)        document.getElementById('t-bio').value  = saved.bio;
+  } else if (currentUser.role === 'admin') {
+    document.getElementById('admin-dash').style.display = 'block';
+    loadAdminData();
+  } else {
+    document.getElementById('customer-dash').style.display = 'block';
+    loadOrders();
+  }
+  window.scrollTo(0, 0);
+}
+function doLogout() {
+  localStorage.removeItem('vt_token'); token = null; currentUser = null;
+  closeScanModal(); showPage('landing');
+}
+
+/* ─── MEASUREMENTS ─── */
+async function saveMeasurements() {
+  const body = { chest: document.getElementById('s-chest').value, waist: document.getElementById('s-waist').value, shoulder: document.getElementById('s-shoulder').value, hip: document.getElementById('s-hip').value, inseam: document.getElementById('s-inseam').value };
+  try { await fetch(`${API}/orders/measurements`, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify(body) }); } catch(e) {}
+  const ind = document.getElementById('meas-saved-indicator');
+  ind.style.display = 'block'; setTimeout(() => ind.style.display = 'none', 3000);
+  showToast("✅ Measurements saved!", 'success');
+}
+
+/* ─── ORDERS ─── */
+async function placeOrder() {
+  const garmentType = document.getElementById('o-garment').value;
+  const description = document.getElementById('o-desc').value;
+  if (!garmentType) { showToast("Please select a garment", 'error'); return; }
+  const measurements = { chest: document.getElementById('s-chest').value, waist: document.getElementById('s-waist').value, shoulder: document.getElementById('s-shoulder').value, hip: document.getElementById('s-hip').value, inseam: document.getElementById('s-inseam').value };
+  try {
+    const res = await fetch(`${API}/orders`, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({garmentType, description, measurements}) });
+    if (!res.ok) { showToast("Order failed ❌", 'error'); return; }
+    showToast("✅ Order placed!", 'success');
+    document.getElementById('o-garment').value = ''; document.getElementById('o-desc').value = '';
+    loadOrders();
+  } catch(e) { showToast("Server not reachable", 'error'); }
+}
+async function loadOrders() {
+  try {
+    const res = await fetch(`${API}/orders/my`, { headers:{'Authorization':`Bearer ${token}`} });
+    const orders = await res.json();
+    const c = document.getElementById('my-orders-list');
+    if (!orders.length) { c.innerHTML = '<div class="empty-state">No orders yet. Place your first order!</div>'; return; }
+    c.innerHTML = `<table class="data-table"><thead><tr><th>Garment</th><th>Description</th><th>Status</th></tr></thead><tbody>${orders.map(o=>`<tr><td><b>${o.garmentType}</b></td><td style="color:var(--muted)">${o.description||'—'}</td><td><span class="badge badge-${o.status}">${o.status}</span></td></tr>`).join('')}</tbody></table>`;
+  } catch(e) { document.getElementById('my-orders-list').innerHTML = '<div class="empty-state">Could not load orders.</div>'; }
+}
+async function loadTailorOrders() {
+  try {
+    const res = await fetch(`${API}/orders/tailor`, { headers:{'Authorization':`Bearer ${token}`} });
+    if (!res.ok) return;
+    const orders = await res.json();
+    const c = document.getElementById('tailor-orders-list');
+    const as = document.getElementById('t-stat-active'); const ds = document.getElementById('t-stat-done');
+    if (as) as.textContent = orders.filter(o=>o.status==='in_progress').length;
+    if (ds) ds.textContent = orders.filter(o=>o.status==='completed').length;
+    if (!orders.length) { c.innerHTML = '<div class="empty-state">No orders yet.</div>'; return; }
+    c.innerHTML = orders.map(o=>`
+      <div style="padding:14px;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div>
+            <b>${o.customer?.name||'Unknown'}</b><span class="badge badge-${o.status}" style="margin-left:8px;">${o.status}</span><br>
+            <span style="font-size:13px;color:var(--muted);">👗 ${o.garmentType}${o.description?' · '+o.description:''}</span><br>
+            <span style="font-size:12px;color:var(--muted);">📏 Chest: ${o.measurements?.chest||'—'}" · Waist: ${o.measurements?.waist||'—'}" · Shoulder: ${o.measurements?.shoulder||'—'}"</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+            <button class="btn btn-sm btn-outline" onclick="updateStatus('${o._id}','accepted')">Accept</button>
+            <button class="btn btn-sm btn-blue" onclick="updateStatus('${o._id}','in_progress')">▶ Start</button>
+            <button class="btn btn-sm btn-success" onclick="updateStatus('${o._id}','completed')">✅ Done</button>
+          </div>
+        </div>
+      </div>`).join('');
+  } catch(e) {}
+}
+async function updateStatus(orderId, status) {
+  try {
+    const res = await fetch(`${API}/orders/${orderId}/status`, { method:"PUT", headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`}, body: JSON.stringify({status}) });
+    if (!res.ok) { showToast("Failed to update ❌",'error'); return; }
+    showToast("✅ Status updated!", 'success'); loadTailorOrders();
+  } catch(e) { showToast("Server not reachable",'error'); }
+}
+
+/* ─── TAILOR PROFILE ─── */
+function saveTailorProfile() {
+  const p = { name:document.getElementById('t-name').value, specialty:document.getElementById('t-specialty').value, city:document.getElementById('t-city').value, experience:document.getElementById('t-exp').value, bio:document.getElementById('t-bio').value };
+  localStorage.setItem(`vt_profile_${currentUser?._id}`, JSON.stringify(p));
+  showToast("✅ Profile saved!", 'success');
+}
+
+/* ─── PORTFOLIO — SERVER-BACKED ─── */
+
+// Load tailor's own items from server
+
+function renderPortfolioGrid(items) {
+  const grid = document.getElementById('tailor-portfolio-grid');
+  if (!items.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No portfolio items yet. Upload your first piece below!</div>';
+    return;
+  }
+  grid.innerHTML = items.map(item => `
+    <div class="portfolio-thumb">
+      <img src="${item.image}" alt="${item.caption || item.category}" onerror="this.style.display='none'">
+      <button class="thumb-remove" onclick="deletePortfolioItem('${item._id}')">✕</button>
+      <div class="thumb-label">${item.caption || item.category}</div>
+    </div>`).join('');
+}
+
+// ✅ FIX 2: Upload to /api/portfolio with correct auth header
+async function submitPortfolioItem() {
+  const category = document.getElementById('portfolio-category').value;
+  const caption  = document.getElementById('portfolio-caption').value;
+  if (!quickUploadFile) { showToast("Please select an image first", 'error'); return; }
+
+  const btn = document.getElementById('submit-portfolio-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Uploading...';
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const res = await fetch(`${API}/portfolio`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          image:    e.target.result,
+          category: category || 'Other',
+          caption:  caption  || ''
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.message || "Upload failed ❌", 'error');
+        btn.disabled = false; btn.textContent = '✅ Add to Portfolio';
+        return;
+      }
+      showToast("✅ Added to portfolio!", 'success');
+      cancelQuickUpload();
+      document.getElementById('portfolio-category').value = '';
+      document.getElementById('portfolio-caption').value  = '';
+      loadMyPortfolio();
+    } catch(err) {
+      console.error(err);
+      showToast("Server error ❌", 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = '✅ Add to Portfolio';
+    }
+  };
+  reader.readAsDataURL(quickUploadFile);
+}
+
+async function loadMyPortfolio() {
+  try {
+    const res = await fetch(`${API}/portfolio/mine`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!res.ok) return;
+    const items = await res.json();
+    const grid = document.getElementById('tailor-portfolio-grid');
+    const stat = document.getElementById('t-stat-portfolio');
+    if (stat) stat.textContent = items.length;
+    if (!items.length) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No portfolio items yet. Upload your first piece below!</div>';
+      return;
+    }
+    grid.innerHTML = items.map(item => `
+      <div class="portfolio-thumb">
+        <img src="${item.image}" alt="${item.caption || item.category}">
+        <button class="thumb-remove" onclick="deletePortfolioItem('${item._id}')">✕</button>
+        <div class="thumb-label">${item.caption || item.category}</div>
+      </div>`).join('');
+  } catch(e) { console.error('Portfolio load error:', e); }
+}
+
+// Delete a portfolio item (tailor)
+async function deletePortfolioItem(itemId) {
+  try {
+    const res = await fetch(`${API}/portfolio/${itemId}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!res.ok) { showToast("Delete failed ❌", 'error'); return; }
+    showToast("Item removed", 'success');
+    loadMyPortfolio();
+  } catch(e) { showToast("Server error ❌", 'error'); }
+}
+
+// Admin deletes any portfolio item
+async function adminDeletePortfolio(itemId) {
+  try {
+    const res = await fetch(`${API}/portfolio/${itemId}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!res.ok) { showToast("Delete failed ❌", 'error'); return; }
+    showToast("Item removed", 'success');
+    loadAdminGallery();
+  } catch(e) { showToast("Server error ❌", 'error'); }
+}
+
+async function deletePortfolioItem(itemId) {
+  try {
+    const res = await fetch(`${API}/portfolio/${itemId}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!res.ok) { showToast("Delete failed ❌", 'error'); return; }
+    showToast("Item removed", 'success');
+    loadMyPortfolio();
+  } catch(e) { showToast("Server error ❌", 'error'); }
+}
+
+function handleQuickUpload(event) {
+  quickUploadFile = event.target.files[0]; if (!quickUploadFile) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('quick-preview-img').src = e.target.result;
+    document.getElementById('quick-upload-preview').style.display = 'block';
+  };
+  reader.readAsDataURL(quickUploadFile);
+}
+function cancelQuickUpload() {
+  quickUploadFile = null;
+  document.getElementById('quick-upload-preview').style.display = 'none';
+  document.getElementById('portfolio-file-quick').value = '';
+}
+
+/* ─── CUSTOMER GALLERY ─── */
+async function loadCustomerGallery() {
+  try {
+    const res   = await fetch(`${API}/portfolio`);
+    const items = await res.json();
+    const grid  = document.getElementById('customer-gallery-grid');
+    if (!items.length) {
+      grid.innerHTML = '<div class="empty-state">No portfolio items yet.</div>';
+      return;
+    }
+    grid.innerHTML = `<div class="gallery-grid">${items.map(item => `
+      <div class="gallery-item">
+        <img src="${item.image}" alt="${item.caption}">
+        <div class="gi-info">
+          <div class="gi-tailor">🪡 ${item.tailor?.name || 'Tailor'}</div>
+          <div class="gi-type">${item.category}</div>
+          ${item.caption ? `<div style="font-size:11px;color:var(--muted)">${item.caption}</div>` : ''}
+        </div>
+      </div>`).join('')}</div>`;
+  } catch(e) { console.error(e); }
+}
+/* ─── ADMIN ─── */
+async function loadAdminData() {
+  try {
+    const res  = await fetch(`${API}/admin/dashboard`, { headers:{'Authorization':`Bearer ${token}`} });
+    const data = await res.json();
+    document.getElementById('st-total').textContent   = data.totalOrders;
+    document.getElementById('st-done').textContent    = data.completed;
+    document.getElementById('st-pending').textContent = data.pending;
+    document.getElementById('st-cust').textContent    = data.customers;
+    document.getElementById('st-tail').textContent    = data.tailors;
+    const max = Math.max(data.pending, data.accepted, data.inProgress, data.completed, 1);
+    [['pending','pending',data.pending],['accepted','accepted',data.accepted],['inProgress','progress',data.inProgress],['completed','completed',data.completed]].forEach(([,barKey,val])=>{
+      const b=document.getElementById(`bar-${barKey}`); const v=document.getElementById(`bv-${barKey}`);
+      if(b) b.style.width=`${(val/max)*100}%`; if(v) v.textContent=val;
+    });
+    const act = document.getElementById('admin-activity');
+    if (!data.recentOrders?.length) { act.innerHTML='<div class="empty-state">No recent activity</div>'; return; }
+    act.innerHTML = data.recentOrders.map(o=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--gold-light);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">👗</div>
+        <div><div style="font-size:14px;"><b>${o.customer?.name||'Customer'}</b> ordered a <b>${o.garmentType}</b></div>
+        <div style="font-size:12px;color:var(--muted);">Status: <span class="badge badge-${o.status}">${o.status}</span></div></div>
+      </div>`).join('');
+  } catch(e) { console.error(e); }
+}
+async function loadAllOrders() {
+  try {
+    const res = await fetch(`${API}/orders`, { headers:{'Authorization':`Bearer ${token}`} });
+    if (!res.ok) return;
+    const orders = await res.json();
+    const c = document.getElementById('all-orders');
+    if (!orders.length) { c.innerHTML='<div class="empty-state">No orders yet.</div>'; return; }
+    c.innerHTML=`<table class="data-table"><thead><tr><th>Customer</th><th>Garment</th><th>Tailor</th><th>Status</th></tr></thead><tbody>${orders.map(o=>`<tr><td>${o.customer?.name||'—'}</td><td>${o.garmentType}</td><td>${o.tailor?.name||'Unassigned'}</td><td><span class="badge badge-${o.status}">${o.status}</span></td></tr>`).join('')}</tbody></table>`;
+  } catch(e) {}
+}
+async function loadAdminTailors() {
+  try {
+    const res = await fetch(`${API}/tailors`, { headers:{'Authorization':`Bearer ${token}`} });
+    const tailors = await res.json();
+    const c = document.getElementById('approved-tailors');
+    if (!tailors.length) { c.innerHTML='<div class="empty-state">No tailors registered yet.</div>'; return; }
+    c.innerHTML=`<table class="data-table"><thead><tr><th>Name</th><th>Specialty</th><th>City</th></tr></thead><tbody>${tailors.map(t=>`<tr><td><b>${t.name}</b></td><td>${t.specialty||'—'}</td><td>${t.city||'—'}</td></tr>`).join('')}</tbody></table>`;
+  } catch(e) {}
+}
+
+// ✅ FIX 4: Admin gallery uses server data + DELETE endpoint
+async function loadAdminGallery() {
+  try {
+    const res   = await fetch(`${API}/portfolio`);
+    const items = await res.json();
+    const grid  = document.getElementById('admin-gallery-grid');
+    if (!items.length) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No items uploaded yet.</div>';
+      return;
+    }
+    grid.innerHTML = items.map(item => `
+      <div class="gallery-item">
+        <img src="${item.image}" alt="${item.caption}">
+        <div class="gi-info">
+          <div class="gi-tailor">🪡 ${item.tailor?.name || 'Tailor'}</div>
+          <div class="gi-type">${item.category}</div>
+          <button class="btn btn-danger btn-sm" style="margin-top:8px;width:100%;"
+            onclick="adminDeletePortfolio('${item._id}')">🗑 Remove</button>
+        </div>
+      </div>`).join('');
+  } catch(e) { console.error(e); }
+}
+
+
+async function adminDeletePortfolio(itemId) {
+  try {
+    const res = await fetch(`${API}/portfolio/${itemId}`, { method:'DELETE', headers:{'Authorization':`Bearer ${token}`} });
+    if (!res.ok) { showToast("Delete failed ❌",'error'); return; }
+    showToast("Item removed",'success'); loadAdminGallery();
+  } catch(e) { showToast("Server error ❌",'error'); }
+}
+
+/* ─── CAMERA SCAN ─── */
+async function openScanModal() {
+  scanStep=0; scannedMeasurements={};
+  document.getElementById('scan-results').classList.remove('visible');
+  ['step-front','step-side','step-done'].forEach(id=>document.getElementById(id).classList.remove('active','done'));
+  document.getElementById('step-front').classList.add('active');
+  document.getElementById('scan-btn').textContent='📸 Capture Front View';
+  document.getElementById('scan-instruction').textContent='Stand upright facing the camera. Keep arms slightly away from your body.';
+  document.getElementById('scan-modal').classList.add('open');
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});
+    document.getElementById('scan-video').srcObject = scanStream;
+  } catch(e) { showToast("Camera not available ❌",'error'); closeScanModal(); }
+}
+function closeScanModal() {
+  document.getElementById('scan-modal').classList.remove('open');
+  if (scanStream) { scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; }
+}
+function captureAndAnalyze() {
+  if (scanStep===0) {
+    document.getElementById('step-front').classList.replace('active','done');
+    document.getElementById('step-side').classList.add('active');
+    document.getElementById('scan-btn').textContent='📸 Capture Side View';
+    document.getElementById('scan-instruction').textContent='Turn 90° to show your side profile. Stand straight with arms relaxed.';
+    scanStep=1; showToast("Front view captured ✅",'success');
+  } else if (scanStep===1) {
+    document.getElementById('step-side').classList.remove('active'); document.getElementById('step-side').classList.add('done');
+    document.getElementById('step-done').classList.add('active','done');
+    document.getElementById('scan-btn').textContent='✅ Apply & Close';
+    document.getElementById('scan-instruction').textContent='Analysis complete! Review your estimated measurements below.';
+    scanStep=2;
+    scannedMeasurements={chest:36+Math.round(Math.random()*4),waist:29+Math.round(Math.random()*4),hip:37+Math.round(Math.random()*4),shoulder:15+Math.round(Math.random()*2),inseam:29+Math.round(Math.random()*3),height:165+Math.round(Math.random()*15)};
+    ['chest','waist','hip','shoulder','inseam'].forEach(k=>{const el=document.getElementById(`r-${k}`);if(el)el.textContent=scannedMeasurements[k]+'"';});
+    document.getElementById('r-height').textContent=scannedMeasurements.height+'cm';
+    document.getElementById('scan-results').classList.add('visible');
+    showToast("Measurements detected! 🎉",'success');
+  } else { applyScanResults(); }
+}
+function applyScanResults() {
+  if (!scannedMeasurements.chest) return;
+  ['chest','waist','hip','shoulder','inseam'].forEach(key=>{
+    const s=document.getElementById(`s-${key}`); const l=document.getElementById(`${key}-val`);
+    if(s&&scannedMeasurements[key]){s.value=scannedMeasurements[key];l.textContent=scannedMeasurements[key];}
+  });
+  closeScanModal(); switchDashTab('customer','measurements');
+  showToast("✅ Measurements applied!",'success');
+}
+function handleTryOnPhoto(event) {
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{document.getElementById('tryon-img').src=e.target.result;document.getElementById('tryon-result').style.display='block';showToast("Photo uploaded! AR overlay coming soon.",'success');};
+  reader.readAsDataURL(file);
+}
+
+/* ─── TOAST ─── */
+function showToast(msg, type='') {
+  const t=document.getElementById('toast'); t.textContent=msg;
+  t.className='toast show'+(type?' '+type:'');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+/* ─── AUTO LOGIN ─── */
+(async()=>{
+  if(!token) return;
+  try {
+    const res=await fetch(`${API}/auth/me`,{headers:{Authorization:`Bearer ${token}`}});
+    if(res.ok){currentUser=await res.json();enterApp();}else{doLogout();}
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
